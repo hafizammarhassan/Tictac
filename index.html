@@ -1,0 +1,1230 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe — Pro AI & Online Multiplayer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Core Typography & Dark Obsidian Theme */
+        :root {
+            --bg-obsidian: #070b14;
+            --card-glass: rgba(15, 23, 42, 0.65);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --accent-x: #38bdf8; /* Sky 400 */
+            --accent-o: #fb7185; /* Rose 400 */
+            --accent-win: #34d399; /* Emerald 400 */
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-obsidian);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(251, 113, 133, 0.10) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.06) 0%, transparent 60%);
+            min-height: 100vh;
+            color: #f1f5f9;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Crisp Glassmorphic Surfaces */
+        .glass-panel {
+            background: var(--card-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-tile {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.03);
+        }
+
+        /* Interactive Board Cell */
+        .cell {
+            position: relative;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .cell:not(.taken):not(.disabled):hover {
+            background: rgba(51, 65, 85, 0.55);
+            border-color: rgba(255, 255, 255, 0.16);
+            transform: translateY(-2px);
+        }
+
+        .cell:not(.taken):not(.disabled):active {
+            transform: scale(0.95);
+        }
+
+        /* Animated SVG X & O Stroke Drawing */
+        .svg-mark {
+            width: 58%;
+            height: 58%;
+            overflow: visible;
+        }
+
+        .stroke-x {
+            stroke: var(--accent-x);
+            stroke-width: 10;
+            stroke-linecap: round;
+            fill: none;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+            animation: drawStroke 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .stroke-x.line-2 {
+            animation-delay: 0.08s;
+        }
+
+        .stroke-o {
+            stroke: var(--accent-o);
+            stroke-width: 10;
+            stroke-linecap: round;
+            fill: none;
+            stroke-dasharray: 220;
+            stroke-dashoffset: 220;
+            filter: drop-shadow(0 0 8px rgba(251, 113, 133, 0.55));
+            animation: drawStroke 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes drawStroke {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* Winning Line SVG Overlay */
+        .win-line-path {
+            stroke: var(--accent-win);
+            stroke-width: 10;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.85));
+            stroke-dasharray: 360;
+            stroke-dashoffset: 360;
+            animation: drawStroke 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .cell-win-bg {
+            background: rgba(16, 185, 129, 0.14) !important;
+            border-color: rgba(52, 211, 153, 0.45) !important;
+        }
+
+        /* Segmented Tab Control */
+        .tab-btn {
+            transition: all 0.22s ease;
+        }
+
+        .tab-active {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.22));
+            color: #f8fafc;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 4px 14px -2px rgba(56, 189, 248, 0.2);
+        }
+
+        /* Subtle Pulse for Waiting / Thinking */
+        @keyframes softPulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        .pulse-dot {
+            animation: softPulse 1.4s ease-in-out infinite;
+        }
+
+        /* Confetti Canvas */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Toast Notification */
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, 12px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-show {
+            animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Main App Shell -->
+    <main class="w-full max-w-[440px] glass-panel rounded-3xl p-5 sm:p-6 relative z-10 flex flex-col gap-4">
+
+        <!-- Header -->
+        <header class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-rose-500/20 border border-white/10 flex items-center justify-center shadow-inner">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                        <path d="M4 4L10 10M10 4L4 10" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="17" cy="17" r="3.5" stroke="#fb7185" stroke-width="2.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-none">
+                        Tic Tac Toe
+                    </h1>
+                    <p class="text-[11px] font-medium text-slate-400 mt-1 tracking-wide">AI · LOCAL · ONLINE MULTIPLAYER</p>
+                </div>
+            </div>
+
+            <!-- Sound Toggle Button -->
+            <button id="soundToggle" type="button" title="Toggle Sound" class="p-2.5 rounded-xl glass-tile hover:bg-slate-700/50 text-slate-300 hover:text-white transition active:scale-95">
+                <svg id="soundOnIcon" class="w-4.5 h-4.5 w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="soundOffIcon" class="w-[18px] h-[18px] hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Segmented Mode Switcher -->
+        <nav class="grid grid-cols-3 gap-1 p-1 rounded-2xl glass-tile" aria-label="Game Modes">
+            <button id="tabAI" type="button" class="tab-btn tab-active py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-transparent">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                vs AI
+            </button>
+            <button id="tabLocal" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 border border-transparent">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                Local
+            </button>
+            <button id="tabOnline" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 border border-transparent">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Online
+            </button>
+        </nav>
+
+        <!-- AI Settings Panel (Visible in 'ai' mode) -->
+        <section id="panelAI" class="glass-tile rounded-2xl p-3 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Difficulty</span>
+                <div class="flex gap-1">
+                    <button data-diff="easy" class="diff-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white border border-transparent transition">Easy</button>
+                    <button data-diff="medium" class="diff-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white border border-transparent transition">Medium</button>
+                    <button data-diff="hard" class="diff-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 text-white border border-white/20 transition">Unbeatable</button>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Your Mark</span>
+                <div class="flex gap-1.5">
+                    <button id="chooseX" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-sky-500/15 text-sky-400 border border-sky-400/40 transition">X (First)</button>
+                    <button id="chooseO" class="px-3 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-rose-300 border border-white/5 transition">O (Second)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Online Multiplayer Panel (Visible in 'online' mode) -->
+        <section id="panelOnline" class="hidden glass-tile rounded-2xl p-3.5 flex flex-col gap-3">
+            <!-- Lobby View (Not yet in a room) -->
+            <div id="onlineLobby" class="flex flex-col gap-2.5">
+                <button id="createRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white shadow-lg shadow-sky-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Create New Room
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="h-px bg-white/10 flex-1"></div>
+                    <span class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">or join with code</span>
+                    <div class="h-px bg-white/10 flex-1"></div>
+                </div>
+                <div class="flex gap-2">
+                    <input id="joinCodeInput" type="text" maxlength="6" placeholder="ENTER CODE" autocomplete="off"
+                        class="flex-1 bg-slate-900/70 border border-white/10 focus:border-sky-400/60 focus:outline-none rounded-xl px-3 py-2 text-xs font-mono font-bold tracking-[0.2em] text-center uppercase text-white placeholder:text-slate-500">
+                    <button id="joinRoomBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 border border-white/15 text-white active:scale-95 transition">
+                        Join
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Room View -->
+            <div id="onlineActiveRoom" class="hidden flex flex-col gap-2.5">
+                <div class="flex items-center justify-between gap-2 bg-slate-900/60 rounded-xl p-2.5 border border-white/5">
+                    <div>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Invite Code</span>
+                        <span id="roomCodeDisplay" class="font-mono text-base font-extrabold tracking-[0.2em] text-sky-400">------</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="copyCodeBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 transition active:scale-95 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            Copy
+                        </button>
+                        <button id="leaveRoomBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-400/25 transition active:scale-95">
+                            Leave
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] px-1">
+                    <span id="onlineRoleBadge" class="font-semibold text-slate-300">Role: Host (X)</span>
+                    <span id="onlineConnectionBadge" class="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+                        Waiting for friend...
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Scoreboard -->
+        <section class="grid grid-cols-3 gap-2.5">
+            <div id="cardX" class="glass-tile rounded-2xl py-2.5 px-2 text-center border border-sky-400/30 transition-all">
+                <span id="labelX" class="text-[10px] font-bold uppercase tracking-wider text-sky-400 block truncate">You (X)</span>
+                <span id="scoreX" class="font-display text-2xl font-extrabold text-white leading-tight mt-0.5 block">0</span>
+            </div>
+            <div class="glass-tile rounded-2xl py-2.5 px-2 text-center">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Draws</span>
+                <span id="scoreDraw" class="font-display text-2xl font-extrabold text-slate-200 leading-tight mt-0.5 block">0</span>
+            </div>
+            <div id="cardO" class="glass-tile rounded-2xl py-2.5 px-2 text-center transition-all">
+                <span id="labelO" class="text-[10px] font-bold uppercase tracking-wider text-rose-400 block truncate">AI (O)</span>
+                <span id="scoreO" class="font-display text-2xl font-extrabold text-white leading-tight mt-0.5 block">0</span>
+            </div>
+        </section>
+
+        <!-- Active Turn Indicator Pill -->
+        <div id="statusBar" class="py-2 px-4 rounded-xl bg-slate-900/70 border border-white/10 text-center text-xs sm:text-sm font-semibold tracking-wide flex items-center justify-center gap-2">
+            Your Turn <span class="text-sky-400 font-bold">(X)</span>
+        </div>
+
+        <!-- 3x3 Game Board with Winning Line SVG Overlay -->
+        <div class="relative w-full aspect-square">
+            <div id="board" class="grid grid-cols-3 gap-2.5 sm:gap-3 w-full h-full">
+                <!-- Cells populated by JS -->
+            </div>
+            <!-- SVG Overlay for Animated Winning Line -->
+            <svg id="winLineOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 300 300"></svg>
+        </div>
+
+        <!-- Footer Controls -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button id="rematchBtn" type="button" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span id="rematchBtnText">Play Again</span>
+            </button>
+            <button id="resetScoreBtn" type="button" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold glass-tile hover:bg-white/10 text-slate-300 hover:text-white active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                Reset Score
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-800/95 border border-white/15 text-xs font-semibold text-white shadow-2xl z-50 pointer-events-none"></div>
+
+    <!-- Main Application Script (Module for Firebase Firestore Support) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup (Safe Initialization) ---
+        let db = null;
+        let auth = null;
+        let userId = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'tic-tac-toe-pro';
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined') {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        userId = cred.user.uid;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        userId = cred.user.uid;
+                    }
+                }
+            } catch (err) {
+                console.warn("Online service unavailable:", err);
+            }
+        }
+        initFirebase();
+
+        // --- Web Audio API Synthesizer ---
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            ensure() {
+                if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            tone(freq, type, duration, gainVal = 0.08) {
+                if (!this.enabled) return;
+                this.ensure();
+                if (!this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (_) {}
+            }
+            move(player) {
+                this.tone(player === 'X' ? 540 : 410, 'sine', 0.11, 0.09);
+            }
+            win() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                    setTimeout(() => this.tone(f, 'sine', 0.22, 0.09), i * 85);
+                });
+            }
+            draw() {
+                this.tone(320, 'triangle', 0.16, 0.07);
+                setTimeout(() => this.tone(260, 'triangle', 0.25, 0.07), 140);
+            }
+            click() {
+                this.tone(720, 'sine', 0.04, 0.04);
+            }
+        }
+        const sfx = new SoundEngine();
+
+        // --- Confetti Celebration ---
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let particles = [];
+        let animId = null;
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti(colorMain = '#34d399') {
+            particles = [];
+            const colors = [colorMain, '#38bdf8', '#fb7185', '#fbbf24', '#a78bfa'];
+            for (let i = 0; i < 90; i++) {
+                particles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight * 0.45,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.75) * 14 - 3,
+                    size: Math.random() * 6 + 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1,
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 10
+                });
+            }
+            if (animId) cancelAnimationFrame(animId);
+            const step = () => {
+                cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                particles = particles.filter(p => p.alpha > 0.02);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.28;
+                    p.rot += p.vRot;
+                    p.alpha -= 0.014;
+                    cCtx.save();
+                    cCtx.globalAlpha = p.alpha;
+                    cCtx.translate(p.x, p.y);
+                    cCtx.rotate((p.rot * Math.PI) / 180);
+                    cCtx.fillStyle = p.color;
+                    cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    cCtx.restore();
+                });
+                if (particles.length > 0) animId = requestAnimationFrame(step);
+            };
+            animId = requestAnimationFrame(step);
+        }
+
+        // --- Toast Helper ---
+        const toastEl = document.getElementById('toast');
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('hidden', 'toast-show');
+            void toastEl.offsetWidth;
+            toastEl.classList.add('toast-show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
+        }
+
+        // --- Constants & SVG Helpers ---
+        const WIN_COMBOS = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        const LINE_COORDS = {
+            '0,1,2': [22, 50, 278, 50],
+            '3,4,5': [22, 150, 278, 150],
+            '6,7,8': [22, 250, 278, 250],
+            '0,3,6': [50, 22, 50, 278],
+            '1,4,7': [150, 22, 150, 278],
+            '2,5,8': [250, 22, 250, 278],
+            '0,4,8': [28, 28, 272, 272],
+            '2,4,6': [272, 28, 28, 272]
+        };
+
+        function createSVGMark(player) {
+            if (player === 'X') {
+                return `<svg class="svg-mark" viewBox="0 0 100 100">
+                    <path class="stroke-x" d="M22 22 L78 78" />
+                    <path class="stroke-x line-2" d="M78 22 L22 78" />
+                </svg>`;
+            }
+            return `<svg class="svg-mark" viewBox="0 0 100 100">
+                <circle class="stroke-o" cx="50" cy="50" r="32" />
+            </svg>`;
+        }
+
+        // --- Game State ---
+        let mode = 'ai';           // 'ai' | 'local' | 'online'
+        let difficulty = 'hard';   // 'easy' | 'medium' | 'hard'
+        let humanMark = 'X';
+        let aiMark = 'O';
+
+        let board = Array(9).fill(null);
+        let currentTurn = 'X';
+        let gameActive = true;
+        let isAIThinking = false;
+        let scores = { X: 0, O: 0, draw: 0 };
+
+        // Online State
+        let activeRoomCode = null;
+        let myOnlineRole = null;   // 'X' (Host) | 'O' (Guest)
+        let roomUnsub = null;
+        let guestJoined = false;
+        let lastWinnerAlerted = null;
+
+        // --- DOM References ---
+        const boardEl = document.getElementById('board');
+        const winLineOverlay = document.getElementById('winLineOverlay');
+        const statusBar = document.getElementById('statusBar');
+        const scoreXEl = document.getElementById('scoreX');
+        const scoreOEl = document.getElementById('scoreO');
+        const scoreDrawEl = document.getElementById('scoreDraw');
+        const labelXEl = document.getElementById('labelX');
+        const labelOEl = document.getElementById('labelO');
+        const cardXEl = document.getElementById('cardX');
+        const cardOEl = document.getElementById('cardO');
+
+        const tabAI = document.getElementById('tabAI');
+        const tabLocal = document.getElementById('tabLocal');
+        const tabOnline = document.getElementById('tabOnline');
+        const panelAI = document.getElementById('panelAI');
+        const panelOnline = document.getElementById('panelOnline');
+
+        const onlineLobby = document.getElementById('onlineLobby');
+        const onlineActiveRoom = document.getElementById('onlineActiveRoom');
+        const createRoomBtn = document.getElementById('createRoomBtn');
+        const joinRoomBtn = document.getElementById('joinRoomBtn');
+        const joinCodeInput = document.getElementById('joinCodeInput');
+        const roomCodeDisplay = document.getElementById('roomCodeDisplay');
+        const copyCodeBtn = document.getElementById('copyCodeBtn');
+        const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+        const onlineRoleBadge = document.getElementById('onlineRoleBadge');
+        const onlineConnectionBadge = document.getElementById('onlineConnectionBadge');
+
+        const rematchBtn = document.getElementById('rematchBtn');
+        const rematchBtnText = document.getElementById('rematchBtnText');
+        const resetScoreBtn = document.getElementById('resetScoreBtn');
+
+        // --- UI Builders ---
+        function renderBoardDOM(animateIndex = -1) {
+            boardEl.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'cell glass-tile rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/40';
+                if (board[i]) {
+                    cell.classList.add('taken');
+                    if (animateIndex === i) {
+                        cell.innerHTML = createSVGMark(board[i]);
+                    } else {
+                        // Static mark when syncing existing board
+                        const staticSvg = createSVGMark(board[i]).replace('stroke-x', 'stroke-x" style="stroke-dashoffset:0;animation:none"').replace('stroke-o', 'stroke-o" style="stroke-dashoffset:0;animation:none"');
+                        cell.innerHTML = staticSvg;
+                    }
+                }
+                if (mode === 'online' && (!guestJoined || currentTurn !== myOnlineRole || !gameActive)) {
+                    cell.classList.add('disabled');
+                }
+                cell.addEventListener('click', () => handleCellClick(i));
+                boardEl.appendChild(cell);
+            }
+        }
+
+        function drawWinLine(combo) {
+            winLineOverlay.innerHTML = '';
+            if (!combo || combo.length !== 3) return;
+            const key = combo.join(',');
+            const coords = LINE_COORDS[key];
+            if (!coords) return;
+            const [x1, y1, x2, y2] = coords;
+            winLineOverlay.innerHTML = `<line class="win-line-path" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" />`;
+            combo.forEach(idx => {
+                if (boardEl.children[idx]) boardEl.children[idx].classList.add('cell-win-bg');
+            });
+        }
+
+        function updateScoreUI() {
+            scoreXEl.textContent = scores.X;
+            scoreOEl.textContent = scores.O;
+            scoreDrawEl.textContent = scores.draw;
+        }
+
+        function updateActiveCardHighlight() {
+            if (!gameActive) {
+                cardXEl.style.borderColor = 'rgba(255,255,255,0.06)';
+                cardOEl.style.borderColor = 'rgba(255,255,255,0.06)';
+                return;
+            }
+            if (currentTurn === 'X') {
+                cardXEl.style.borderColor = 'rgba(56, 189, 248, 0.55)';
+                cardOEl.style.borderColor = 'rgba(255, 255, 255, 0.06)';
+            } else {
+                cardXEl.style.borderColor = 'rgba(255, 255, 255, 0.06)';
+                cardOEl.style.borderColor = 'rgba(251, 113, 133, 0.55)';
+            }
+        }
+
+        function updateLabels() {
+            if (mode === 'local') {
+                labelXEl.textContent = 'Player 1 (X)';
+                labelOEl.textContent = 'Player 2 (O)';
+            } else if (mode === 'ai') {
+                labelXEl.textContent = humanMark === 'X' ? 'You (X)' : 'AI (X)';
+                labelOEl.textContent = humanMark === 'O' ? 'You (O)' : 'AI (O)';
+            } else {
+                labelXEl.textContent = myOnlineRole === 'X' ? 'You (X)' : 'Friend (X)';
+                labelOEl.textContent = myOnlineRole === 'O' ? 'You (O)' : 'Friend (O)';
+            }
+        }
+
+        function updateStatus(customHtml = null) {
+            updateActiveCardHighlight();
+            if (customHtml) {
+                statusBar.innerHTML = customHtml;
+                return;
+            }
+            const colorClass = currentTurn === 'X' ? 'text-sky-400' : 'text-rose-400';
+
+            if (mode === 'local') {
+                const who = currentTurn === 'X' ? 'Player 1' : 'Player 2';
+                statusBar.innerHTML = `${who}'s Turn <span class="${colorClass} font-bold">(${currentTurn})</span>`;
+            } else if (mode === 'ai') {
+                if (currentTurn === humanMark) {
+                    statusBar.innerHTML = `Your Turn <span class="${colorClass} font-bold">(${humanMark})</span>`;
+                } else {
+                    statusBar.innerHTML = `AI is thinking <span class="pulse-dot">•••</span>`;
+                }
+            } else {
+                if (!activeRoomCode) {
+                    statusBar.innerHTML = `Create or join a room to play online`;
+                } else if (!guestJoined) {
+                    statusBar.innerHTML = `Share code <span class="font-mono text-sky-400 font-bold">${activeRoomCode}</span> with a friend`;
+                } else if (currentTurn === myOnlineRole) {
+                    statusBar.innerHTML = `Your Turn <span class="${colorClass} font-bold">(${myOnlineRole})</span>`;
+                } else {
+                    statusBar.innerHTML = `Opponent's Turn <span class="${colorClass} font-bold">(${currentTurn})</span>`;
+                }
+            }
+        }
+
+        // --- Core Game Logic ---
+        function checkWinner(b) {
+            for (const combo of WIN_COMBOS) {
+                const [a, c, d] = combo;
+                if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+                    return { winner: b[a], line: combo };
+                }
+            }
+            return null;
+        }
+
+        async function handleCellClick(index) {
+            if (!gameActive || board[index] !== null || isAIThinking) return;
+
+            if (mode === 'online') {
+                if (!activeRoomCode || !guestJoined || currentTurn !== myOnlineRole) return;
+                await submitOnlineMove(index);
+                return;
+            }
+
+            applyLocalMove(index, currentTurn);
+
+            if (gameActive && mode === 'ai' && currentTurn === aiMark) {
+                triggerAIMove();
+            }
+        }
+
+        function applyLocalMove(index, player) {
+            board[index] = player;
+            const cell = boardEl.children[index];
+            cell.classList.add('taken');
+            cell.innerHTML = createSVGMark(player);
+            sfx.move(player);
+
+            const res = checkWinner(board);
+            if (res) {
+                gameActive = false;
+                scores[res.winner]++;
+                updateScoreUI();
+                drawWinLine(res.line);
+                const c = res.winner === 'X' ? 'text-sky-400' : 'text-rose-400';
+                const label = mode === 'local'
+                    ? (res.winner === 'X' ? 'Player 1' : 'Player 2')
+                    : (res.winner === humanMark ? 'You' : 'AI');
+                updateStatus(`<span class="text-emerald-400 font-bold">${label} <span class="${c}">(${res.winner})</span> Wins! 🎉</span>`);
+                sfx.win();
+                fireConfetti(res.winner === 'X' ? '#38bdf8' : '#fb7185');
+                return;
+            }
+
+            if (board.every(v => v !== null)) {
+                gameActive = false;
+                scores.draw++;
+                updateScoreUI();
+                updateStatus(`<span class="text-amber-300 font-bold">It's a Draw! 🤝</span>`);
+                sfx.draw();
+                return;
+            }
+
+            currentTurn = currentTurn === 'X' ? 'O' : 'X';
+            updateStatus();
+        }
+
+        // --- AI Engine (Minimax) ---
+        function triggerAIMove() {
+            isAIThinking = true;
+            updateStatus();
+            setTimeout(() => {
+                if (!gameActive || mode !== 'ai') {
+                    isAIThinking = false;
+                    return;
+                }
+                let move;
+                if (difficulty === 'easy') {
+                    move = randomEmpty(board);
+                } else if (difficulty === 'medium') {
+                    move = Math.random() < 0.65 ? bestMoveMinimax(board) : randomEmpty(board);
+                } else {
+                    move = bestMoveMinimax(board);
+                }
+                isAIThinking = false;
+                if (move !== null && move !== undefined) {
+                    applyLocalMove(move, aiMark);
+                }
+            }, 380);
+        }
+
+        function randomEmpty(b) {
+            const avail = b.map((v, i) => v === null ? i : null).filter(v => v !== null);
+            return avail[Math.floor(Math.random() * avail.length)];
+        }
+
+        function bestMoveMinimax(b) {
+            let bestScore = -Infinity;
+            let bestMove = null;
+            for (let i = 0; i < 9; i++) {
+                if (b[i] === null) {
+                    b[i] = aiMark;
+                    const s = minimax(b, 0, false);
+                    b[i] = null;
+                    if (s > bestScore) {
+                        bestScore = s;
+                        bestMove = i;
+                    }
+                }
+            }
+            return bestMove;
+        }
+
+        function minimax(b, depth, isMax) {
+            const res = checkWinner(b);
+            if (res) {
+                if (res.winner === aiMark) return 10 - depth;
+                if (res.winner === humanMark) return depth - 10;
+            }
+            if (b.every(v => v !== null)) return 0;
+
+            if (isMax) {
+                let best = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (b[i] === null) {
+                        b[i] = aiMark;
+                        best = Math.max(best, minimax(b, depth + 1, false));
+                        b[i] = null;
+                    }
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (b[i] === null) {
+                        b[i] = humanMark;
+                        best = Math.min(best, minimax(b, depth + 1, true));
+                        b[i] = null;
+                    }
+                }
+                return best;
+            }
+        }
+
+        // --- Online Multiplayer (Firestore Real-Time Sync) ---
+        function generateInviteCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'tictactoe_rooms', code);
+        }
+
+        async function createOnlineRoom() {
+            if (!db || !userId) {
+                showToast("Connecting to online service...");
+                await initFirebase();
+                if (!db) {
+                    showToast("Online mode requires active cloud connection.");
+                    return;
+                }
+            }
+            sfx.click();
+            const code = generateInviteCode();
+            const roomRef = getRoomDocRef(code);
+
+            try {
+                await setDoc(roomRef, {
+                    code,
+                    hostId: userId,
+                    guestId: null,
+                    board: JSON.stringify(Array(9).fill(null)),
+                    turn: 'X',
+                    status: 'waiting', // 'waiting' | 'playing' | 'ended'
+                    winner: null,
+                    winLine: JSON.stringify([]),
+                    scores: { X: 0, O: 0, draw: 0 },
+                    updatedAt: Date.now()
+                });
+                activeRoomCode = code;
+                myOnlineRole = 'X';
+                lastWinnerAlerted = null;
+                subscribeToRoom(code);
+                showToast(`Room ${code} created!`);
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to create room.");
+            }
+        }
+
+        async function joinOnlineRoom() {
+            if (!db || !userId) {
+                await initFirebase();
+                if (!db) {
+                    showToast("Online mode requires active cloud connection.");
+                    return;
+                }
+            }
+            const code = joinCodeInput.value.trim().toUpperCase();
+            if (code.length !== 6) {
+                showToast("Enter a valid 6-character code.");
+                return;
+            }
+            sfx.click();
+            const roomRef = getRoomDocRef(code);
+            try {
+                const snap = await getDoc(roomRef);
+                if (!snap.exists()) {
+                    showToast("Room not found. Check the code.");
+                    return;
+                }
+                const data = snap.data();
+                if (data.guestId && data.guestId !== userId && data.hostId !== userId) {
+                    showToast("This room is already full.");
+                    return;
+                }
+
+                if (data.hostId === userId) {
+                    myOnlineRole = 'X';
+                } else {
+                    myOnlineRole = 'O';
+                    await updateDoc(roomRef, {
+                        guestId: userId,
+                        status: 'playing',
+                        updatedAt: Date.now()
+                    });
+                }
+
+                activeRoomCode = code;
+                lastWinnerAlerted = null;
+                subscribeToRoom(code);
+                showToast(`Joined room ${code}!`);
+            } catch (err) {
+                console.error(err);
+                showToast("Error joining room.");
+            }
+        }
+
+        function subscribeToRoom(code) {
+            if (roomUnsub) roomUnsub();
+            const roomRef = getRoomDocRef(code);
+
+            onlineLobby.classList.add('hidden');
+            onlineActiveRoom.classList.remove('hidden');
+            roomCodeDisplay.textContent = code;
+            onlineRoleBadge.textContent = myOnlineRole === 'X' ? 'Role: Host (X)' : 'Role: Guest (O)';
+            rematchBtnText.textContent = 'Rematch';
+
+            roomUnsub = onSnapshot(roomRef, (snap) => {
+                if (!snap.exists()) {
+                    leaveOnlineRoom();
+                    showToast("Room was closed.");
+                    return;
+                }
+                const data = snap.data();
+                const prevBoard = [...board];
+                board = JSON.parse(data.board || '[]');
+                const winLine = JSON.parse(data.winLine || '[]');
+                currentTurn = data.turn;
+                guestJoined = Boolean(data.guestId);
+                scores = data.scores || { X: 0, O: 0, draw: 0 };
+
+                updateLabels();
+                updateScoreUI();
+
+                // Update connection pill
+                if (guestJoined) {
+                    onlineConnectionBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Connected`;
+                    onlineConnectionBadge.className = 'inline-flex items-center gap-1.5 font-semibold text-emerald-400';
+                } else {
+                    onlineConnectionBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span> Waiting for friend...`;
+                    onlineConnectionBadge.className = 'inline-flex items-center gap-1.5 font-semibold text-amber-300';
+                }
+
+                // Detect which cell just changed for crisp stroke animation
+                let diffIdx = -1;
+                for (let i = 0; i < 9; i++) {
+                    if (prevBoard[i] !== board[i] && board[i] !== null) {
+                        diffIdx = i;
+                        sfx.move(board[i]);
+                    }
+                }
+
+                gameActive = data.status === 'playing';
+                renderBoardDOM(diffIdx);
+
+                if (data.status === 'ended') {
+                    if (data.winner === 'draw') {
+                        winLineOverlay.innerHTML = '';
+                        updateStatus(`<span class="text-amber-300 font-bold">It's a Draw! 🤝</span>`);
+                        if (lastWinnerAlerted !== data.updatedAt) {
+                            sfx.draw();
+                            lastWinnerAlerted = data.updatedAt;
+                        }
+                    } else {
+                        drawWinLine(winLine);
+                        const c = data.winner === 'X' ? 'text-sky-400' : 'text-rose-400';
+                        const msg = data.winner === myOnlineRole ? 'You Won!' : 'Opponent Wins!';
+                        updateStatus(`<span class="text-emerald-400 font-bold">${msg} <span class="${c}">(${data.winner})</span> 🎉</span>`);
+                        if (lastWinnerAlerted !== data.updatedAt) {
+                            sfx.win();
+                            fireConfetti(data.winner === 'X' ? '#38bdf8' : '#fb7185');
+                            lastWinnerAlerted = data.updatedAt;
+                        }
+                    }
+                } else {
+                    winLineOverlay.innerHTML = '';
+                    updateStatus();
+                }
+            }, (err) => {
+                console.error("Snapshot error:", err);
+                showToast("Connection lost.");
+            });
+        }
+
+        async function submitOnlineMove(index) {
+            const newBoard = [...board];
+            newBoard[index] = myOnlineRole;
+            const res = checkWinner(newBoard);
+            const newScores = { ...scores };
+            let nextStatus = 'playing';
+            let winner = null;
+            let winLine = [];
+
+            if (res) {
+                nextStatus = 'ended';
+                winner = res.winner;
+                winLine = res.line;
+                newScores[res.winner]++;
+            } else if (newBoard.every(v => v !== null)) {
+                nextStatus = 'ended';
+                winner = 'draw';
+                newScores.draw++;
+            }
+
+            try {
+                await updateDoc(getRoomDocRef(activeRoomCode), {
+                    board: JSON.stringify(newBoard),
+                    turn: myOnlineRole === 'X' ? 'O' : 'X',
+                    status: nextStatus,
+                    winner,
+                    winLine: JSON.stringify(winLine),
+                    scores: newScores,
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error(err);
+                showToast("Move failed to sync.");
+            }
+        }
+
+        async function requestOnlineRematch() {
+            if (!activeRoomCode) return;
+            try {
+                await updateDoc(getRoomDocRef(activeRoomCode), {
+                    board: JSON.stringify(Array(9).fill(null)),
+                    turn: 'X',
+                    status: guestJoined ? 'playing' : 'waiting',
+                    winner: null,
+                    winLine: JSON.stringify([]),
+                    updatedAt: Date.now()
+                });
+                lastWinnerAlerted = null;
+                sfx.click();
+            } catch (err) {
+                console.error(err);
+                showToast("Could not start rematch.");
+            }
+        }
+
+        function leaveOnlineRoom() {
+            if (roomUnsub) {
+                roomUnsub();
+                roomUnsub = null;
+            }
+            activeRoomCode = null;
+            myOnlineRole = null;
+            guestJoined = false;
+            onlineLobby.classList.remove('hidden');
+            onlineActiveRoom.classList.add('hidden');
+            rematchBtnText.textContent = 'Play Again';
+            board = Array(9).fill(null);
+            scores = { X: 0, O: 0, draw: 0 };
+            winLineOverlay.innerHTML = '';
+            updateScoreUI();
+            renderBoardDOM();
+            updateStatus();
+        }
+
+        // --- Restart & Reset ---
+        function restartLocalGame() {
+            sfx.click();
+            board = Array(9).fill(null);
+            currentTurn = 'X';
+            gameActive = true;
+            isAIThinking = false;
+            winLineOverlay.innerHTML = '';
+            renderBoardDOM();
+            updateLabels();
+            updateStatus();
+
+            if (mode === 'ai' && aiMark === 'X') {
+                triggerAIMove();
+            }
+        }
+
+        // --- Mode Switching ---
+        function setMode(newMode) {
+            if (mode === newMode) return;
+            sfx.click();
+            if (mode === 'online' && activeRoomCode) {
+                leaveOnlineRoom();
+            }
+            mode = newMode;
+
+            [tabAI, tabLocal, tabOnline].forEach(t => {
+                t.classList.remove('tab-active');
+                t.classList.add('text-slate-400');
+            });
+
+            panelAI.classList.add('hidden');
+            panelOnline.classList.add('hidden');
+
+            if (newMode === 'ai') {
+                tabAI.classList.add('tab-active');
+                tabAI.classList.remove('text-slate-400');
+                panelAI.classList.remove('hidden');
+                rematchBtnText.textContent = 'Play Again';
+            } else if (newMode === 'local') {
+                tabLocal.classList.add('tab-active');
+                tabLocal.classList.remove('text-slate-400');
+                rematchBtnText.textContent = 'Play Again';
+            } else {
+                tabOnline.classList.add('tab-active');
+                tabOnline.classList.remove('text-slate-400');
+                panelOnline.classList.remove('hidden');
+            }
+
+            scores = { X: 0, O: 0, draw: 0 };
+            updateScoreUI();
+            if (newMode === 'online') {
+                board = Array(9).fill(null);
+                winLineOverlay.innerHTML = '';
+                gameActive = false;
+                renderBoardDOM();
+                updateLabels();
+                updateStatus();
+            } else {
+                restartLocalGame();
+            }
+        }
+
+        // --- Event Listeners ---
+        tabAI.addEventListener('click', () => setMode('ai'));
+        tabLocal.addEventListener('click', () => setMode('local'));
+        tabOnline.addEventListener('click', () => setMode('online'));
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sfx.click();
+                document.querySelectorAll('.diff-btn').forEach(b => {
+                    b.className = 'diff-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white border border-transparent transition';
+                });
+                btn.className = 'diff-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 text-white border border-white/20 transition';
+                difficulty = btn.dataset.diff;
+                restartLocalGame();
+            });
+        });
+
+        document.getElementById('chooseX').addEventListener('click', (e) => {
+            if (humanMark === 'X') return;
+            humanMark = 'X';
+            aiMark = 'O';
+            e.target.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-sky-500/15 text-sky-400 border border-sky-400/40 transition';
+            document.getElementById('chooseO').className = 'px-3 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-rose-300 border border-white/5 transition';
+            restartLocalGame();
+        });
+
+        document.getElementById('chooseO').addEventListener('click', (e) => {
+            if (humanMark === 'O') return;
+            humanMark = 'O';
+            aiMark = 'X';
+            e.target.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-400/40 transition';
+            document.getElementById('chooseX').className = 'px-3 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-sky-300 border border-white/5 transition';
+            restartLocalGame();
+        });
+
+        createRoomBtn.addEventListener('click', createOnlineRoom);
+        joinRoomBtn.addEventListener('click', joinOnlineRoom);
+        joinCodeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') joinOnlineRoom();
+        });
+        leaveRoomBtn.addEventListener('click', () => {
+            sfx.click();
+            leaveOnlineRoom();
+        });
+
+        copyCodeBtn.addEventListener('click', () => {
+            if (!activeRoomCode) return;
+            const temp = document.createElement('textarea');
+            temp.value = activeRoomCode;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            sfx.click();
+            showToast(`Copied code: ${activeRoomCode}`);
+        });
+
+        rematchBtn.addEventListener('click', () => {
+            if (mode === 'online') {
+                if (activeRoomCode) requestOnlineRematch();
+                else showToast("Create or join a room first.");
+            } else {
+                restartLocalGame();
+            }
+        });
+
+        resetScoreBtn.addEventListener('click', async () => {
+            sfx.click();
+            scores = { X: 0, O: 0, draw: 0 };
+            updateScoreUI();
+            if (mode === 'online' && activeRoomCode) {
+                try {
+                    await updateDoc(getRoomDocRef(activeRoomCode), {
+                        scores: { X: 0, O: 0, draw: 0 },
+                        updatedAt: Date.now()
+                    });
+                } catch (_) {}
+            } else {
+                restartLocalGame();
+            }
+        });
+
+        document.getElementById('soundToggle').addEventListener('click', () => {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !sfx.enabled);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', sfx.enabled);
+            if (sfx.enabled) sfx.click();
+        });
+
+        // Initial Boot
+        renderBoardDOM();
+        updateLabels();
+        updateScoreUI();
+        updateStatus();
+    </script>
+</body>
+</html>
+```
