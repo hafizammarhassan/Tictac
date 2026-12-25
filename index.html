@@ -6,6 +6,17 @@
     <meta name="theme-color" content="#070b14">
     <link rel="manifest" href="manifest.json">
     <title>Tic Tac Toe — Pro AI & Online Multiplayer</title>
+
+    <!-- Link Share Preview (Open Graph & Twitter Cards) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Tic Tac Toe Pro — Play vs AI or Online with Chat">
+    <meta property="og:description" content="Challenge AI, play locally, or join a friend with a 6-character invite code and live match chat.">
+    <meta property="og:image" content="https://cdn-icons-png.flaticon.com/512/566/566294.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Tic Tac Toe Pro">
+    <meta name="twitter:description" content="Play vs AI, Local, or Online Multiplayer with live chat.">
+    <meta name="twitter:image" content="https://cdn-icons-png.flaticon.com/512/566/566294.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,7 +34,7 @@
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: var(--bg-obsidian);
-            background-image: 
+            background-image:
                 radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
                 radial-gradient(circle at 85% 85%, rgba(251, 113, 133, 0.10) 0%, transparent 40%),
                 radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.06) 0%, transparent 60%);
@@ -89,20 +100,19 @@
         #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
         @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
         .toast-show { animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-        /* Custom scrollbar for chat */
         .chat-scroll::-webkit-scrollbar { width: 4px; }
         .chat-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
     </style>
 </head>
 <body class="flex flex-col items-center justify-center p-4 sm:p-6">
 
-    <!-- PWA Install Banner (Top) -->
+    <!-- PWA Install Banner (English) -->
     <div id="installBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 w-[92%] max-w-[440px] glass-panel rounded-2xl px-4 py-2.5 z-50 flex items-center justify-between gap-3 border border-sky-400/30">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400 font-bold text-xs">XO</div>
             <div>
                 <p class="text-xs font-bold text-white leading-tight">Install Tic Tac Toe</p>
-                <p class="text-[10px] text-slate-400">App ki tarah home screen par rakhein</p>
+                <p class="text-[10px] text-slate-400">Add this app to your home screen for quick play</p>
             </div>
         </div>
         <div class="flex items-center gap-1.5">
@@ -111,15 +121,28 @@
         </div>
     </div>
 
+    <!-- Leave Confirmation Modal -->
+    <div id="leaveModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-[340px] glass-panel rounded-2xl p-5 flex flex-col gap-4 border border-white/15">
+            <div>
+                <h3 class="text-sm font-bold text-white">Leave Match?</h3>
+                <p class="text-xs text-slate-400 mt-1">Are you sure you want to leave this room? Your opponent will be notified.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="cancelLeaveBtn" type="button" class="py-2 rounded-xl text-xs font-bold glass-tile text-slate-200 hover:bg-white/10 transition">Cancel</button>
+                <button id="confirmLeaveBtn" type="button" class="py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white transition">Leave Room</button>
+            </div>
+        </div>
+    </div>
+
     <canvas id="confettiCanvas"></canvas>
 
-    <!-- Main Layout Wrapper (Game + Side Chat on Desktop) -->
+    <!-- Main Layout Wrapper -->
     <div class="w-full max-w-[780px] flex flex-col md:flex-row items-center md:items-start justify-center gap-4 relative z-10 mt-6 md:mt-0">
 
         <!-- Main App Shell -->
         <main class="w-full max-w-[440px] glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
 
-            <!-- Header -->
             <header class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-rose-500/20 border border-white/10 flex items-center justify-center shadow-inner">
@@ -144,14 +167,12 @@
                 </button>
             </header>
 
-            <!-- Mode Switcher -->
             <nav class="grid grid-cols-3 gap-1 p-1 rounded-2xl glass-tile" aria-label="Game Modes">
                 <button id="tabAI" type="button" class="tab-btn tab-active py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-transparent">vs AI</button>
                 <button id="tabLocal" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 border border-transparent">Local</button>
                 <button id="tabOnline" type="button" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 border border-transparent">Online</button>
             </nav>
 
-            <!-- AI Panel -->
             <section id="panelAI" class="glass-tile rounded-2xl p-3 flex flex-col gap-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Difficulty</span>
@@ -170,7 +191,6 @@
                 </div>
             </section>
 
-            <!-- Online Panel -->
             <section id="panelOnline" class="hidden glass-tile rounded-2xl p-3.5 flex flex-col gap-3">
                 <div id="onlineLobby" class="flex flex-col gap-2.5">
                     <button id="createRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white shadow-lg shadow-sky-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
@@ -208,7 +228,6 @@
                 </div>
             </section>
 
-            <!-- Scoreboard -->
             <section class="grid grid-cols-3 gap-2.5">
                 <div id="cardX" class="glass-tile rounded-2xl py-2.5 px-2 text-center border border-sky-400/30 transition-all">
                     <span id="labelX" class="text-[10px] font-bold uppercase tracking-wider text-sky-400 block truncate">You (X)</span>
@@ -224,27 +243,24 @@
                 </div>
             </section>
 
-            <!-- Status Bar -->
             <div id="statusBar" class="py-2 px-4 rounded-xl bg-slate-900/70 border border-white/10 text-center text-xs sm:text-sm font-semibold tracking-wide flex items-center justify-center gap-2">
                 Your Turn <span class="text-sky-400 font-bold">(X)</span>
             </div>
 
-            <!-- Board -->
             <div class="relative w-full aspect-square">
                 <div id="board" class="grid grid-cols-3 gap-2.5 sm:gap-3 w-full h-full"></div>
                 <svg id="winLineOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 300 300"></svg>
             </div>
 
-            <!-- Footer Controls -->
             <div class="grid grid-cols-2 gap-2.5 pt-1">
                 <button id="rematchBtn" type="button" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
                     <span id="rematchBtnText">Play Again</span>
                 </button>
-                <button id="resetScoreBtn" type="button" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold glass-tile hover:bg-white/10 text-slate-300 hover:text-white active:scale-[0.98] transition">Reset Score</button>
+                <button id="resetScoreBtn" type="button" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold glass-tile hover:bg-white/10 text-slate-300 hover:text-white active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed">Reset Score</button>
             </div>
         </main>
 
-        <!-- Online Match Side Chat Panel -->
+        <!-- Online Match Side Chat Panel (English) -->
         <aside id="chatPanel" class="hidden w-full max-w-[440px] md:w-[300px] glass-panel rounded-3xl p-4 flex flex-col gap-3 h-[340px] md:h-[580px]">
             <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
                 <div class="flex items-center gap-2">
@@ -255,11 +271,11 @@
             </div>
 
             <div id="chatMessages" class="flex-1 overflow-y-auto chat-scroll flex flex-col gap-2 pr-1">
-                <p class="text-[11px] text-slate-500 text-center my-auto">Match ke dauran yahan chat karein!</p>
+                <p class="text-[11px] text-slate-500 text-center my-auto">Chat with your opponent during the match!</p>
             </div>
 
             <form id="chatForm" class="flex gap-2 pt-2 border-t border-white/10">
-                <input id="chatInput" type="text" maxlength="140" placeholder="Message likhein..." autocomplete="off"
+                <input id="chatInput" type="text" maxlength="140" placeholder="Type a message..." autocomplete="off"
                     class="flex-1 bg-slate-900/70 border border-white/10 focus:border-sky-400/60 focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500">
                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold active:scale-95 transition">Send</button>
             </form>
@@ -288,7 +304,6 @@
             deferredPrompt = e;
             installBanner.classList.remove('hidden');
         });
-
         installBtn.addEventListener('click', async () => {
             if (!deferredPrompt) return;
             deferredPrompt.prompt();
@@ -296,10 +311,7 @@
             deferredPrompt = null;
             installBanner.classList.add('hidden');
         });
-
-        dismissInstallBtn.addEventListener('click', () => {
-            installBanner.classList.add('hidden');
-        });
+        dismissInstallBtn.addEventListener('click', () => installBanner.classList.add('hidden'));
 
         // --- Firebase Setup ---
         let db = null, auth = null, userId = null;
@@ -389,7 +401,7 @@
         function showToast(msg) {
             toastEl.textContent = msg; toastEl.classList.remove('hidden', 'toast-show'); void toastEl.offsetWidth;
             toastEl.classList.add('toast-show'); clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+            toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
         }
 
         // --- Constants ---
@@ -403,7 +415,7 @@
         let mode = 'ai', difficulty = 'hard', humanMark = 'X', aiMark = 'O';
         let board = Array(9).fill(null), currentTurn = 'X', gameActive = true, isAIThinking = false;
         let scores = { X: 0, O: 0, draw: 0 };
-        let activeRoomCode = null, myOnlineRole = null, roomUnsub = null, guestJoined = false, lastWinnerAlerted = null;
+        let activeRoomCode = null, myOnlineRole = null, roomHostId = null, roomUnsub = null, guestJoined = false, lastWinnerAlerted = null, leftNoticeShown = false;
 
         // --- DOM ---
         const boardEl = document.getElementById('board');
@@ -417,9 +429,21 @@
         const onlineLobby = document.getElementById('onlineLobby'), onlineActiveRoom = document.getElementById('onlineActiveRoom');
         const createRoomBtn = document.getElementById('createRoomBtn'), joinRoomBtn = document.getElementById('joinRoomBtn'), joinCodeInput = document.getElementById('joinCodeInput');
         const roomCodeDisplay = document.getElementById('roomCodeDisplay'), copyCodeBtn = document.getElementById('copyCodeBtn'), leaveRoomBtn = document.getElementById('leaveRoomBtn');
+        const leaveModal = document.getElementById('leaveModal'), cancelLeaveBtn = document.getElementById('cancelLeaveBtn'), confirmLeaveBtn = document.getElementById('confirmLeaveBtn');
         const onlineRoleBadge = document.getElementById('onlineRoleBadge'), onlineConnectionBadge = document.getElementById('onlineConnectionBadge');
         const rematchBtn = document.getElementById('rematchBtn'), rematchBtnText = document.getElementById('rematchBtnText'), resetScoreBtn = document.getElementById('resetScoreBtn');
         const chatPanel = document.getElementById('chatPanel'), chatMessages = document.getElementById('chatMessages'), chatForm = document.getElementById('chatForm'), chatInput = document.getElementById('chatInput'), chatRoomLabel = document.getElementById('chatRoomLabel');
+
+        function updateResetScorePermission() {
+            if (mode === 'online' && activeRoomCode) {
+                const isHost = roomHostId === userId;
+                resetScoreBtn.disabled = !isHost;
+                resetScoreBtn.title = isHost ? 'Reset match score' : 'Only the room host can reset the score';
+            } else {
+                resetScoreBtn.disabled = false;
+                resetScoreBtn.title = 'Reset score';
+            }
+        }
 
         function renderBoardDOM(animateIndex = -1) {
             boardEl.innerHTML = '';
@@ -514,7 +538,6 @@
             currentTurn = currentTurn === 'X' ? 'O' : 'X'; updateStatus();
         }
 
-        // --- AI (Minimax) ---
         function triggerAIMove() {
             isAIThinking = true; updateStatus();
             setTimeout(() => {
@@ -550,16 +573,20 @@
             return best;
         }
 
-        // --- Online + Side Chat (Firestore) ---
+        // --- Online + Side Chat ---
         const generateInviteCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
         const getRoomDocRef = (code) => doc(db, 'artifacts', appId, 'public', 'data', 'tictactoe_rooms', code);
 
         function renderChat(messages = []) {
             if (!messages.length) {
-                chatMessages.innerHTML = `<p class="text-[11px] text-slate-500 text-center my-auto">Match ke dauran yahan chat karein!</p>`;
+                chatMessages.innerHTML = `<p class="text-[11px] text-slate-500 text-center my-auto">Chat with your opponent during the match!</p>`;
                 return;
             }
             chatMessages.innerHTML = messages.map(m => {
+                if (m.type === 'system') {
+                    const safeSys = m.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    return `<div class="text-center my-1"><span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25">${safeSys}</span></div>`;
+                }
                 const isMe = m.senderId === userId;
                 const safeText = m.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
                 const roleColor = m.role === 'X' ? 'text-sky-400' : 'text-rose-400';
@@ -578,11 +605,9 @@
             chatInput.value = '';
             try {
                 await updateDoc(getRoomDocRef(activeRoomCode), {
-                    messages: arrayUnion({ senderId: userId, role: myOnlineRole, text, ts: Date.now() })
+                    messages: arrayUnion({ type: 'chat', senderId: userId, role: myOnlineRole, text, ts: Date.now() })
                 });
-            } catch (err) {
-                showToast("Message send nahi hua.");
-            }
+            } catch (_) { showToast("Failed to send message."); }
         });
 
         async function createOnlineRoom() {
@@ -591,16 +616,14 @@
             const code = generateInviteCode();
             try {
                 await setDoc(getRoomDocRef(code), {
-                    code, hostId: userId, guestId: null,
+                    code, hostId: userId, guestId: null, leftBy: null,
                     board: JSON.stringify(Array(9).fill(null)), turn: 'X', status: 'waiting',
                     winner: null, winLine: JSON.stringify([]), scores: { X: 0, O: 0, draw: 0 },
                     messages: [], updatedAt: Date.now()
                 });
-                activeRoomCode = code; myOnlineRole = 'X'; lastWinnerAlerted = null;
+                activeRoomCode = code; myOnlineRole = 'X'; roomHostId = userId; lastWinnerAlerted = null; leftNoticeShown = false;
                 subscribeToRoom(code); showToast(`Room ${code} created!`);
-            } catch (err) {
-                showToast("Room error: " + (err.code || err.message));
-            }
+            } catch (err) { showToast("Room error: " + (err.code || err.message)); }
         }
 
         async function joinOnlineRoom() {
@@ -614,16 +637,18 @@
                 if (!snap.exists()) { showToast("Room not found. Check the code."); return; }
                 const data = snap.data();
                 if (data.guestId && data.guestId !== userId && data.hostId !== userId) { showToast("This room is already full."); return; }
+                roomHostId = data.hostId;
                 if (data.hostId === userId) myOnlineRole = 'X';
                 else {
                     myOnlineRole = 'O';
-                    await updateDoc(roomRef, { guestId: userId, status: 'playing', updatedAt: Date.now() });
+                    await updateDoc(roomRef, {
+                        guestId: userId, leftBy: null, status: 'playing', updatedAt: Date.now(),
+                        messages: arrayUnion({ type: 'system', text: 'Opponent (O) joined the room.', ts: Date.now() })
+                    });
                 }
-                activeRoomCode = code; lastWinnerAlerted = null;
+                activeRoomCode = code; lastWinnerAlerted = null; leftNoticeShown = false;
                 subscribeToRoom(code); showToast(`Joined room ${code}!`);
-            } catch (err) {
-                showToast("Join error: " + (err.code || err.message));
-            }
+            } catch (err) { showToast("Join error: " + (err.code || err.message)); }
         }
 
         function subscribeToRoom(code) {
@@ -635,10 +660,14 @@
             chatRoomLabel.textContent = code;
             onlineRoleBadge.textContent = myOnlineRole === 'X' ? 'Role: Host (X)' : 'Role: Guest (O)';
             rematchBtnText.textContent = 'Rematch';
+            updateResetScorePermission();
 
             roomUnsub = onSnapshot(getRoomDocRef(code), (snap) => {
-                if (!snap.exists()) { leaveOnlineRoom(); showToast("Room was closed."); return; }
+                if (!snap.exists()) { cleanupLocalRoomState(); showToast("Room was closed."); return; }
                 const data = snap.data();
+                roomHostId = data.hostId;
+                updateResetScorePermission();
+
                 const prevBoard = [...board];
                 board = JSON.parse(data.board || '[]');
                 const winLine = JSON.parse(data.winLine || '[]');
@@ -647,6 +676,11 @@
                 scores = data.scores || { X: 0, O: 0, draw: 0 };
                 updateLabels(); updateScoreUI();
                 renderChat(data.messages || []);
+
+                if (data.leftBy && data.leftBy !== userId && !leftNoticeShown) {
+                    leftNoticeShown = true;
+                    showToast("Opponent left the room.");
+                }
 
                 if (guestJoined) {
                     onlineConnectionBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Connected`;
@@ -702,14 +736,35 @@
             } catch (_) { showToast("Could not start rematch."); }
         }
 
-        function leaveOnlineRoom() {
+        function cleanupLocalRoomState() {
             if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-            activeRoomCode = null; myOnlineRole = null; guestJoined = false;
+            activeRoomCode = null; myOnlineRole = null; roomHostId = null; guestJoined = false; leftNoticeShown = false;
             onlineLobby.classList.remove('hidden'); onlineActiveRoom.classList.add('hidden');
             chatPanel.classList.add('hidden');
             rematchBtnText.textContent = 'Play Again';
+            updateResetScorePermission();
             board = Array(9).fill(null); scores = { X: 0, O: 0, draw: 0 }; winLineOverlay.innerHTML = '';
             updateScoreUI(); renderBoardDOM(); updateStatus();
+        }
+
+        async function confirmAndLeaveRoom() {
+            leaveModal.classList.add('hidden');
+            if (activeRoomCode && db && userId) {
+                try {
+                    const who = myOnlineRole === 'X' ? 'Host (X)' : 'Guest (O)';
+                    const patch = {
+                        leftBy: userId,
+                        status: 'waiting',
+                        updatedAt: Date.now(),
+                        messages: arrayUnion({ type: 'system', text: `${who} left the room.`, ts: Date.now() })
+                    };
+                    if (myOnlineRole === 'O') patch.guestId = null;
+                    await updateDoc(getRoomDocRef(activeRoomCode), patch);
+                } catch (_) {}
+            }
+            sfx.click();
+            cleanupLocalRoomState();
+            showToast("You left the room.");
         }
 
         function restartLocalGame() {
@@ -721,14 +776,14 @@
         function setMode(newMode) {
             if (mode === newMode) return;
             sfx.click();
-            if (mode === 'online' && activeRoomCode) leaveOnlineRoom();
+            if (mode === 'online' && activeRoomCode) cleanupLocalRoomState();
             mode = newMode;
             [tabAI, tabLocal, tabOnline].forEach(t => { t.classList.remove('tab-active'); t.classList.add('text-slate-400'); });
             panelAI.classList.add('hidden'); panelOnline.classList.add('hidden');
             if (newMode === 'ai') { tabAI.classList.add('tab-active'); tabAI.classList.remove('text-slate-400'); panelAI.classList.remove('hidden'); rematchBtnText.textContent = 'Play Again'; }
             else if (newMode === 'local') { tabLocal.classList.add('tab-active'); tabLocal.classList.remove('text-slate-400'); rematchBtnText.textContent = 'Play Again'; }
             else { tabOnline.classList.add('tab-active'); tabOnline.classList.remove('text-slate-400'); panelOnline.classList.remove('hidden'); }
-            scores = { X: 0, O: 0, draw: 0 }; updateScoreUI();
+            scores = { X: 0, O: 0, draw: 0 }; updateScoreUI(); updateResetScorePermission();
             if (newMode === 'online') { board = Array(9).fill(null); winLineOverlay.innerHTML = ''; gameActive = false; renderBoardDOM(); updateLabels(); updateStatus(); }
             else restartLocalGame();
         }
@@ -758,7 +813,11 @@
         createRoomBtn.addEventListener('click', createOnlineRoom);
         joinRoomBtn.addEventListener('click', joinOnlineRoom);
         joinCodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinOnlineRoom(); });
-        leaveRoomBtn.addEventListener('click', () => { sfx.click(); leaveOnlineRoom(); });
+
+        leaveRoomBtn.addEventListener('click', () => { sfx.click(); leaveModal.classList.remove('hidden'); });
+        cancelLeaveBtn.addEventListener('click', () => leaveModal.classList.add('hidden'));
+        confirmLeaveBtn.addEventListener('click', confirmAndLeaveRoom);
+
         copyCodeBtn.addEventListener('click', () => {
             if (!activeRoomCode) return;
             navigator.clipboard?.writeText(activeRoomCode);
@@ -769,9 +828,20 @@
             else restartLocalGame();
         });
         resetScoreBtn.addEventListener('click', async () => {
+            if (mode === 'online' && activeRoomCode && roomHostId !== userId) {
+                showToast("Only the room host can reset the score.");
+                return;
+            }
             sfx.click(); scores = { X: 0, O: 0, draw: 0 }; updateScoreUI();
-            if (mode === 'online' && activeRoomCode) { try { await updateDoc(getRoomDocRef(activeRoomCode), { scores: { X: 0, O: 0, draw: 0 }, updatedAt: Date.now() }); } catch (_) {} }
-            else restartLocalGame();
+            if (mode === 'online' && activeRoomCode) {
+                try {
+                    await updateDoc(getRoomDocRef(activeRoomCode), {
+                        scores: { X: 0, O: 0, draw: 0 },
+                        updatedAt: Date.now(),
+                        messages: arrayUnion({ type: 'system', text: 'Host reset the score.', ts: Date.now() })
+                    });
+                } catch (_) {}
+            } else restartLocalGame();
         });
         document.getElementById('soundToggle').addEventListener('click', () => {
             sfx.enabled = !sfx.enabled;
@@ -780,7 +850,7 @@
             if (sfx.enabled) sfx.click();
         });
 
-        renderBoardDOM(); updateLabels(); updateScoreUI(); updateStatus();
+        renderBoardDOM(); updateLabels(); updateScoreUI(); updateStatus(); updateResetScorePermission();
     </script>
 </body>
 </html>
