@@ -1,0 +1,21 @@
+{
+  "name": "Tic Tac Toe Pro",
+  "short_name": "TicTacToe",
+  "description": "Play Tic Tac Toe vs AI, Local Friend, or Online with Chat",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/566/566294.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/566/566294.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
